@@ -66,7 +66,8 @@ class OrderResource extends Resource
                 ->withCount(['mailLogs as reminders' => fn (Builder $logs) => $logs->where('type', MailType::Reminder)]))
             ->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('hievents_public_id')->label('Nummer')->searchable()->copyable(),
+                // The O-… code from the Hi.Events mail, or the short id from the order link.
+                TextColumn::make('hievents_public_id')->label('Nummer')->searchable(['hievents_public_id', 'short_id'])->copyable(),
                 TextColumn::make('last_name')->label('Name')
                     ->formatStateUsing(fn (Order $record): string => "{$record->first_name} {$record->last_name}")
                     ->searchable(['first_name', 'last_name'])
