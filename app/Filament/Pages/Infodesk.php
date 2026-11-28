@@ -50,18 +50,21 @@ class Infodesk extends Page
         }
 
         $like = '%'.addcslashes($search, '%_\\').'%';
-        $named = fn (Builder $query) => $query
+        // Buyer and attendees alike: a name, the email or the O-… / A-… code from Hi.Events.
+        $matches = fn (Builder $query) => $query
             ->where('first_name', 'ilike', $like)
             ->orWhere('last_name', 'ilike', $like)
-            ->orWhereRaw("concat(first_name, ' ', last_name) ilike ?", [$like]);
+            ->orWhereRaw("concat(first_name, ' ', last_name) ilike ?", [$like])
+            ->orWhere('email', 'ilike', $like)
+            ->orWhere('hievents_public_id', 'ilike', $like);
 
         $layout = app(VenueLayout::class);
 
         return Order::query()
             ->where(fn (Builder $query) => $query
-                ->where($named)
+                ->where($matches)
                 ->orWhere('short_id', 'ilike', $like)
-                ->orWhereHas('attendees', $named))
+                ->orWhereHas('attendees', $matches))
             ->with(['seats', 'attendees'])
             ->withTicketCount()
             ->orderBy('last_name')
@@ -70,7 +73,7 @@ class Infodesk extends Page
             ->map(fn (Order $order): array => [
                 'id' => $order->id,
                 'name' => "{$order->first_name} {$order->last_name}",
-                'number' => $order->short_id,
+                'number' => $order->hievents_public_id ?? $order->short_id,
                 'cancelled' => $order->status === OrderStatus::Cancelled,
                 'wheelchair' => $order->needs_wheelchair,
                 'seats' => $order->seats->sortBy(['section', 'row', 'number'])

@@ -41,7 +41,7 @@ function attendeePayload(int $id, array $overrides = []): array
     return [
         'id' => $id, 'order_id' => 100, 'event_id' => 1, 'product_id' => 10, 'product_price_id' => 1,
         'status' => 'ACTIVE', 'first_name' => 'Rita', 'last_name' => 'Muster', 'email' => 'rita@example.ch',
-        'question_answers' => [], ...$overrides,
+        'public_id' => "A-{$id}", 'question_answers' => [], ...$overrides,
     ];
 }
 
@@ -291,6 +291,37 @@ it('fixes attendees from the order list', function () {
     $this->artisan('seating:reconcile')->expectsOutputToContain('updated 1')->assertSuccessful();
 
     expect(Attendee::where('hievents_attendee_id', '2')->value('status'))->toBe(AttendeeStatus::Active);
+});
+
+it('stores the ticket code and email of each attendee', function () {
+    fromHievents('order.created', orderPayload(['attendees' => [attendeePayload(1, ['email' => 'hans@example.ch'])]]));
+
+    expect(Attendee::sole())
+        ->hievents_public_id->toBe('A-1')
+        ->email->toBe('hans@example.ch');
+});
+
+it('fills ticket codes and emails of known attendees without touching their seats', function () {
+    fromHievents('order.created', orderPayload());
+    seatAttendee('1', 'P-2-1');
+    seatAttendee('2', 'P-2-2');
+    // As after the migration: rows from before the new columns.
+    Attendee::query()->update(['hievents_public_id' => null, 'email' => null]);
+    $seats = Seat::whereNotNull('attendee_id')->orderBy('id')->get(['id', 'attendee_id', 'assigned_at', 'assigned_by'])->toArray();
+    Mail::fake();
+
+    $list = orderPayload();
+    unset($list['question_answers']);
+    Http::fake(['hi.test/*' => Http::response(['data' => [$list], 'meta' => ['last_page' => 1]])]);
+
+    $this->artisan('seating:reconcile')->expectsOutputToContain('updated 1')->assertSuccessful();
+
+    expect(Attendee::orderBy('hievents_attendee_id')->pluck('hievents_public_id')->all())->toBe(['A-1', 'A-2'])
+        ->and(Attendee::pluck('email')->unique()->all())->toBe(['rita@example.ch'])
+        ->and(Seat::whereNotNull('attendee_id')->orderBy('id')->get(['id', 'attendee_id', 'assigned_at', 'assigned_by'])->toArray())->toBe($seats)
+        ->and(AuditLog::where('action', 'seat_released')->count())->toBe(0);
+    Mail::assertNothingQueued();
+    Mail::assertNothingSent();
 });
 
 it('keeps wheelchair flags when reconciling a list without answers', function () {

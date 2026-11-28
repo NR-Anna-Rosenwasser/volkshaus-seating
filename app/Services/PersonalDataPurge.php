@@ -58,6 +58,8 @@ class PersonalDataPurge
                 ->where('hievents_attendee_id', 'not like', self::PURGED_PREFIX.'%')
                 ->update([
                     'hievents_attendee_id' => DB::raw("'".self::PURGED_PREFIX."' || id"),
+                    'hievents_public_id' => null,
+                    'email' => null,
                     'first_name' => null,
                     'last_name' => null,
                 ]);

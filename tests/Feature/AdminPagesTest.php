@@ -391,6 +391,21 @@ it('finds people at the info desk by name, fellow guest and number', function ()
     }
 });
 
+it('finds people at the info desk by any email and by Hi.Events codes', function () {
+    $order = adminOrder(2, ['email' => 'buyer@example.ch', 'hievents_public_id' => 'O-RITA42']);
+    $order->attendees()->first()->update(['email' => 'gast@beispiel.ch', 'hievents_public_id' => 'A-HANS7']);
+    app(AdminSeats::class)->assign($order, ['P-3-3']);
+    adminOrder(1, ['first_name' => 'Beat', 'last_name' => 'Keller', 'email' => 'beat@example.ch', 'hievents_public_id' => 'O-BEAT']);
+
+    foreach (['buyer@example', 'GAST@beispiel.ch', 'o-rita42', 'A-HANS7'] as $search) {
+        Livewire::test(Infodesk::class)
+            ->set('search', $search)
+            ->assertSee('Parterre · Reihe 3 · Platz 3')
+            ->assertSee('O-RITA42')
+            ->assertDontSee('Beat Keller');
+    }
+});
+
 it('flags missing seats, cancelled orders and wheelchair needs at the info desk', function () {
     adminOrder(2, ['last_name' => 'Ohneplatz']);
     adminOrder(1, ['last_name' => 'Storno', 'status' => 'cancelled']);
@@ -532,6 +547,14 @@ describe('order export', function () {
         // The export job leaves the guard without a user, as a fresh request would have.
         $this->actingAs(Export::sole()->user)->get($url)->assertOk();
         $this->actingAs(User::factory()->create())->get($url)->assertForbidden();
+    });
+
+    it('removes ticket codes and emails of attendees with the personal data', function () {
+        adminOrder(1)->attendees()->update(['email' => 'gast@beispiel.ch', 'hievents_public_id' => 'A-HANS7']);
+
+        app(PersonalDataPurge::class)->run();
+
+        expect(Attendee::sole())->email->toBeNull()->hievents_public_id->toBeNull();
     });
 
     it('removes block notes with the personal data', function () {

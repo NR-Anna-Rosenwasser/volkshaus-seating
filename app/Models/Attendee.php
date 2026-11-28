@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
-    'order_id', 'hievents_attendee_id', 'hievents_product_id',
+    'order_id', 'hievents_attendee_id', 'hievents_public_id', 'hievents_product_id', 'email',
     'first_name', 'last_name', 'status', 'needs_seat',
 ])]
 class Attendee extends Model

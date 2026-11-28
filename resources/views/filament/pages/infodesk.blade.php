@@ -3,8 +3,8 @@
         <input
             type="search"
             class="info-desk__search"
-            placeholder="Name oder Bestellnummer"
-            aria-label="Name oder Bestellnummer"
+            placeholder="Name, E-Mail oder Bestellnummer"
+            aria-label="Name, E-Mail oder Bestellnummer"
             autocomplete="off"
             autofocus
             wire:model.live.debounce.250ms="search"
