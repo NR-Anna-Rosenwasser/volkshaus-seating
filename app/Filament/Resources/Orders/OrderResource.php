@@ -43,7 +43,7 @@ class OrderResource extends Resource
 
     protected static ?string $slug = 'bestellungen';
 
-    protected static ?string $recordTitleAttribute = 'short_id';
+    protected static ?string $recordTitleAttribute = 'hievents_public_id';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTicket;
 
@@ -51,7 +51,7 @@ class OrderResource extends Resource
 
     public static function getGloballySearchableAttributes(): array
     {
-        return ['short_id', 'first_name', 'last_name', 'email'];
+        return ['short_id', 'hievents_public_id', 'first_name', 'last_name', 'email'];
     }
 
     public static function getGlobalSearchResultTitle(Model $record): string
@@ -66,7 +66,7 @@ class OrderResource extends Resource
                 ->withCount(['mailLogs as reminders' => fn (Builder $logs) => $logs->where('type', MailType::Reminder)]))
             ->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('short_id')->label('Nummer')->searchable()->copyable(),
+                TextColumn::make('hievents_public_id')->label('Nummer')->searchable()->copyable(),
                 TextColumn::make('last_name')->label('Name')
                     ->formatStateUsing(fn (Order $record): string => "{$record->first_name} {$record->last_name}")
                     ->searchable(['first_name', 'last_name'])
@@ -102,9 +102,9 @@ class OrderResource extends Resource
     {
         return $schema->components([
             Section::make('Bestellung')->columns(2)->schema([
+                TextEntry::make('hievents_public_id')->label('Hi.Events-Nummer')->copyable()->placeholder('–'),
                 TextEntry::make('name')->label('Name')->state(fn (Order $record): string => "{$record->first_name} {$record->last_name}"),
                 TextEntry::make('email')->label('E-Mail')->copyable(),
-                TextEntry::make('short_id')->label('Nummer')->copyable(),
                 TextEntry::make('created_at')->label('Bestellt am')->dateTime('d.m.Y, H:i'),
                 TextEntry::make('status')->label('Status')->badge()
                     ->formatStateUsing(fn (OrderStatus $state): string => static::statusLabel($state))

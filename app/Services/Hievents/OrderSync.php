@@ -177,6 +177,9 @@ class OrderSync
         $attendee->fill([
             'order_id' => $order->id,
             'hievents_product_id' => (string) $payload['product_id'],
+            // The A-… code on the ticket, and the guest's own address. Both only for the infodesk.
+            'hievents_public_id' => $payload['public_id'] ?? null,
+            'email' => $payload['email'] ?? null,
             'first_name' => $payload['first_name'] ?? null,
             'last_name' => $payload['last_name'] ?? null,
             'needs_seat' => in_array((string) $payload['product_id'], config('seating.seated_product_ids'), true),
