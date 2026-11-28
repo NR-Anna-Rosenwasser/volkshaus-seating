@@ -172,10 +172,10 @@ it('reports a failed reconciliation', function () {
 });
 
 it('finds orders by name, email and number', function () {
-    $rita = adminOrder(1, ['email' => 'rita@example.ch', 'short_id' => 'o_rita']);
-    $beat = adminOrder(1, ['first_name' => 'Beat', 'last_name' => 'Keller', 'email' => 'beat@example.ch', 'short_id' => 'o_beat']);
+    $rita = adminOrder(1, ['email' => 'rita@example.ch', 'short_id' => 'o_rita', 'hievents_public_id' => 'O-RITA']);
+    $beat = adminOrder(1, ['first_name' => 'Beat', 'last_name' => 'Keller', 'email' => 'beat@example.ch', 'short_id' => 'o_beat', 'hievents_public_id' => 'O-BEAT']);
 
-    foreach (['Keller', 'beat@example.ch', 'o_beat'] as $search) {
+    foreach (['Keller', 'beat@example.ch', 'o_beat', 'O-BEAT'] as $search) {
         Livewire::test(ListOrders::class)
             ->searchTable($search)
             ->assertCanSeeTableRecords([$beat])
