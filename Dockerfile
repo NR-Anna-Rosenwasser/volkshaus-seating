@@ -4,8 +4,10 @@ COPY package.json package-lock.json .npmrc vite.config.js ./
 COPY resources ./resources
 RUN npm ci && npm run build
 
-FROM dunglas/frankenphp:1-php8.4-bookworm AS app
-RUN install-php-extensions bcmath exif gd intl opcache pcntl pdo_pgsql pgsql redis zip
+FROM serversideup/php:8.4-frankenphp-trixie-v5.2.8 AS app
+USER root
+# The base already has opcache, pcntl, pdo_pgsql, redis and zip, and listens on port 8080.
+RUN install-php-extensions bcmath exif gd intl pgsql
 # seating:backup needs pg_dump of the server's major version, which Debian doesn't ship.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends postgresql-common \
@@ -13,9 +15,13 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends postgresql-client-17 \
     && rm -rf /var/lib/apt/lists/* \
     && install -d -o www-data -g www-data /backups
-COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 COPY docker/php.ini "$PHP_INI_DIR/conf.d/zz-app.ini"
-ENV SERVER_NAME=:8080
+ENV APP_BASE_DIR=/app
+ENV CADDY_SERVER_ROOT=/app/public
+# Laravel resolves the client IP itself. The default lets Caddy rewrite REMOTE_ADDR from Cloudflare headers, which visitors could forge here.
+ENV TRUSTED_PROXY=off
+# No access log: it would contain visitors' IPs and the personal /s/{token} links.
+ENV CADDY_SERVER_EXTRA_DIRECTIVES=log_skip
 
 WORKDIR /app
 COPY composer.json composer.lock ./
@@ -27,7 +33,7 @@ RUN composer dump-autoload --optimize --no-dev --no-scripts --no-interaction \
     && php artisan package:discover \
     && php artisan filament:assets \
     && chmod -R a+rX /app \
-    && chown -R www-data:www-data storage bootstrap/cache /data/caddy /config/caddy
+    && chown -R www-data:www-data storage bootstrap/cache
 
 USER www-data
 ENTRYPOINT ["/app/docker/entrypoint.sh"]
